@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>{% block title %}PhishDetect{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --brand:       #1a56db;
+      --brand-dark:  #1140a6;
+      --brand-light: #ebf0ff;
+      --danger:      #e02424;
+      --danger-bg:   #fdf2f2;
+      --success:     #057a55;
+      --success-bg:  #f3faf7;
+      --text:        #111928;
+      --muted:       #6b7280;
+      --border:      #e5e7eb;
+      --bg:          #f9fafb;
+      --white:       #ffffff;
+      --nav-h:       56px;
+      --radius:      8px;
+      --shadow:      0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.06);
+      --shadow-md:   0 4px 6px rgba(0,0,0,.07), 0 2px 4px rgba(0,0,0,.06);
+    }
+
+    html, body { height: 100%; }
+    body {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      color: var(--text);
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    /* ── NAV ── */
+    nav {
+      height: var(--nav-h);
+      background: var(--white);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      padding: 0 24px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      gap: 32px;
+    }
+    .nav-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      font-size: 15px;
+      color: var(--text);
+      text-decoration: none;
+    }
+    .nav-brand .brand-icon {
+      width: 28px; height: 28px;
+      background: var(--brand);
+      border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .nav-brand .brand-icon svg { width: 16px; height: 16px; fill: white; }
+    .nav-links { display: flex; align-items: center; gap: 4px; }
+    .nav-links a {
+      display: flex; align-items: center; gap: 6px;
+      padding: 6px 12px; border-radius: 6px;
+      font-size: 13.5px; font-weight: 500;
+      color: var(--muted); text-decoration: none;
+      transition: background .15s, color .15s;
+    }
+    .nav-links a:hover, .nav-links a.active {
+      background: var(--brand-light); color: var(--brand);
+    }
+    .nav-links a svg { width: 15px; height: 15px; }
+    .nav-spacer { flex: 1; }
+    .nav-admin-btn {
+      font-size: 13px; font-weight: 500;
+      padding: 6px 14px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--muted);
+      background: var(--white);
+      text-decoration: none;
+      transition: border-color .15s, color .15s;
+    }
+    .nav-admin-btn:hover { border-color: var(--brand); color: var(--brand); }
+
+    /* ── MAIN ── */
+    main { flex: 1; }
+
+    /* ── FOOTER ── */
+    footer {
+      border-top: 1px solid var(--border);
+      background: var(--white);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    footer a { color: var(--muted); text-decoration: none; }
+    footer a:hover { color: var(--brand); }
+
+    /* ── CARD ── */
+    .card {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    /* ── BUTTON ── */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      gap: 6px;
+      padding: 9px 20px;
+      border-radius: var(--radius);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px; font-weight: 500;
+      cursor: pointer;
+      transition: all .15s;
+      border: none;
+      text-decoration: none;
+    }
+    .btn-primary {
+      background: var(--brand); color: var(--white);
+    }
+    .btn-primary:hover { background: var(--brand-dark); }
+    .btn-primary:disabled { background: #9ab0f0; cursor: not-allowed; }
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .btn-outline:hover { border-color: var(--brand); color: var(--brand); }
+    .btn-sm { padding: 6px 14px; font-size: 13px; }
+    .btn-full { width: 100%; }
+
+    /* ── BADGE ── */
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 8px; border-radius: 20px;
+      font-size: 11.5px; font-weight: 500;
+    }
+    .badge-phishing { background: #fde8e8; color: var(--danger); }
+    .badge-legit    { background: #def7ec; color: var(--success); }
+
+    /* ── ADMIN SIDEBAR ── */
+    .admin-layout {
+      display: flex; min-height: calc(100vh - var(--nav-h));
+    }
+    .admin-sidebar {
+      width: 220px; min-width: 220px;
+      background: var(--white);
+      border-right: 1px solid var(--border);
+      padding: 16px 12px;
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .sidebar-label {
+      font-size: 11px; font-weight: 600; color: var(--muted);
+      letter-spacing: .05em; text-transform: uppercase;
+      padding: 8px 10px 4px;
+    }
+    .sidebar-link {
+      display: flex; align-items: center; gap: 9px;
+      padding: 8px 10px; border-radius: 6px;
+      font-size: 13.5px; font-weight: 500; color: var(--muted);
+      text-decoration: none; transition: all .15s;
+    }
+    .sidebar-link svg { width: 15px; height: 15px; flex-shrink: 0; }
+    .sidebar-link:hover { background: var(--bg); color: var(--text); }
+    .sidebar-link.active { background: var(--brand-light); color: var(--brand); }
+    .admin-content { flex: 1; padding: 28px 32px; overflow-x: auto; }
+
+    /* ── TABLE ── */
+    .data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .data-table th {
+      text-align: left; font-weight: 600; font-size: 12px;
+      color: var(--muted); text-transform: uppercase; letter-spacing: .04em;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+    }
+    .data-table td {
+      padding: 11px 14px;
+      border-bottom: 1px solid #f3f4f6;
+      color: var(--text);
+      vertical-align: middle;
+    }
+    .data-table tr:last-child td { border-bottom: none; }
+    .data-table tr:hover td { background: #fafafa; }
+
+    /* ── STAT CARDS ── */
+    .stat-card {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+    }
+    .stat-label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 6px; }
+    .stat-value { font-size: 28px; font-weight: 600; color: var(--text); }
+    .stat-icon { font-size: 22px; }
+
+    /* ── FORM ── */
+    .form-label { font-size: 13px; font-weight: 500; color: var(--text); display: block; margin-bottom: 6px; }
+    .form-input {
+      width: 100%; padding: 9px 12px;
+      border: 1px solid var(--border); border-radius: var(--radius);
+      font-family: 'DM Sans', sans-serif; font-size: 14px; color: var(--text);
+      background: var(--white);
+      transition: border-color .15s, box-shadow .15s;
+      outline: none;
+    }
+    .form-input:focus { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(26,86,219,.1); }
+
+    /* ── FILTER BAR ── */
+    .filter-bar {
+      display: flex; align-items: center; gap: 10px;
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .filter-bar select, .filter-bar input[type=text] {
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px; color: var(--text);
+      background: var(--white);
+      outline: none;
+    }
+    .filter-bar select:focus { border-color: var(--brand); }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 640px) {
+      nav { padding: 0 12px; gap: 8px; }
+      .nav-links a { padding: 6px 8px; font-size: 12.5px; gap: 4px; }
+      .nav-links a svg { display: none; }
+      .nav-admin-btn { font-size: 12px; padding: 5px 10px; }
+      .admin-sidebar { width: 100%; min-width: unset; border-right: none; border-bottom: 1px solid var(--border); flex-direction: row; flex-wrap: wrap; padding: 8px 12px; gap: 4px; }
+      .sidebar-label { display: none; }
+      .admin-content { padding: 16px; }
+    }
+
+    {% block extra_style %}{% endblock %}
+  </style>
+  {% block head_extra %}{% endblock %}
+</head>
+<body>
+
+{% block navbar %}
+<nav>
+  <a href="/" class="nav-brand">
+    <div class="brand-icon">
+      <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+    </div>
+    PhishDetect
+  </a>
+  <div class="nav-links">
+    <a href="/" class="{% if request.path == '/' %}active{% endif %}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+      Analyze Email
+    </a>
+  </div>
+  <div class="nav-spacer"></div>
+  <a href="/admin/login" class="nav-admin-btn">Admin Login</a>
+</nav>
+{% endblock %}
+
+<main>
+  {% block content %}{% endblock %}
+</main>
+
+<footer>
+  <span>© 2025 PhishDetect. All rights reserved.</span>
+  <div style="display:flex;gap:16px;">
+    <a href="#">Privacy Policy</a>
+    <a href="#">Terms of Service</a>
+  </div>
+</footer>
+
+{% block scripts %}{% endblock %}
+</body>
+</html>

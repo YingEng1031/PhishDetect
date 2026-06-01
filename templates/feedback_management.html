@@ -1,0 +1,364 @@
+{% extends "admin_base.html" %}
+{% block title %}PhishDetect — Feedback Management{% endblock %}
+{% set active_page = "feedback" %}
+
+{% block extra_style %}
+.view-btn {
+  background: none;
+  border: 1px solid var(--brand);
+  color: var(--brand);
+  border-radius: 4px;
+  padding: 3px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.email-preview-cell {
+  max-width: 240px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--muted);
+  font-size: 12px;
+}
+/* Modal */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.45);
+  z-index: 1000;
+  align-items: center;
+  justify-content: center;
+}
+.modal-overlay.open { display: flex; }
+.modal-box {
+  background: #fff;
+  border-radius: 10px;
+  width: 660px;
+  max-width: 95vw;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.18);
+}
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+}
+.modal-title { font-size: 15px; font-weight: 700; }
+.modal-close {
+  background: none; border: none; font-size: 20px;
+  cursor: pointer; color: var(--muted); line-height: 1;
+}
+.modal-body { padding: 20px; overflow-y: auto; flex: 1; }
+.modal-meta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.meta-item { font-size: 12.5px; }
+.meta-label { color: var(--muted); margin-bottom: 2px; }
+.meta-value { font-weight: 600; }
+.section-divider {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+  margin: 14px 0 8px;
+}
+.email-content-box {
+  background: #f8f9fb;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 14px;
+  font-size: 13px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--text);
+  max-height: 280px;
+  overflow-y: auto;
+}
+.comment-box {
+  background: #fffbea;
+  border: 1px solid #f6e05e;
+  border-radius: 6px;
+  padding: 12px 14px;
+  font-size: 13px;
+  color: var(--text);
+  line-height: 1.6;
+}
+.modal-footer {
+  padding: 14px 20px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.resolve-label {
+  font-size: 12.5px;
+  color: var(--muted);
+  margin-right: auto;
+}
+.btn-resolve-phishing {
+  border-radius: 6px; padding: 7px 16px; font-size: 13px;
+  cursor: pointer; border: 1px solid var(--danger);
+  color: var(--danger); background: none;
+}
+.btn-resolve-phishing:hover { background: #fde8e8; }
+.btn-resolve-legit {
+  border-radius: 6px; padding: 7px 16px; font-size: 13px;
+  cursor: pointer; border: 1px solid var(--success);
+  color: var(--success); background: none;
+}
+.btn-resolve-legit:hover { background: #def7ec; }
+.btn-reopen {
+  border-radius: 6px; padding: 7px 16px; font-size: 13px;
+  cursor: pointer; border: 1px solid var(--border);
+  color: var(--muted); background: none;
+}
+.btn-reopen:hover { border-color: var(--brand); color: var(--brand); }
+{% endblock %}
+
+{% block content %}
+<h1 style="font-size:20px;font-weight:700;margin-bottom:6px;">Feedback Management</h1>
+<p style="font-size:13px;color:var(--muted);margin-bottom:20px;">
+  Review user-reported misclassifications. Click <strong>View</strong> to inspect the email and resolve the report.
+</p>
+
+<!-- FILTER BAR -->
+<div class="card" style="padding:14px 16px;margin-bottom:16px;">
+  <form method="GET" action="/admin/feedback-management"
+        style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+    <span style="font-size:12.5px;font-weight:600;color:var(--muted);">Status</span>
+    <select name="status" onchange="this.form.submit()">
+      <option value="All"      {% if status_filter=='All'      %}selected{% endif %}>All</option>
+      <option value="Pending"  {% if status_filter=='Pending'  %}selected{% endif %}>Pending</option>
+      <option value="Resolved" {% if status_filter=='Resolved' %}selected{% endif %}>Resolved</option>
+    </select>
+    <span style="font-size:12.5px;font-weight:600;color:var(--muted);">Type</span>
+    <select name="type" onchange="this.form.submit()">
+      <option value="All"            {% if type_filter=='All'            %}selected{% endif %}>All</option>
+      <option value="False Positive" {% if type_filter=='False Positive' %}selected{% endif %}>False Positive</option>
+      <option value="False Negative" {% if type_filter=='False Negative' %}selected{% endif %}>False Negative</option>
+    </select>
+    <a href="/admin/feedback-management" style="font-size:12.5px;color:var(--muted);text-decoration:none;">Reset</a>
+  </form>
+</div>
+
+<!-- TABLE -->
+<div class="card" style="overflow:hidden;">
+  {% if feedback_list %}
+  <div class="table-wrap">
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Original</th>
+        <th>Reported As</th>
+        <th>Email Preview</th>
+        <th>Date Submitted</th>
+        <th>Status</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for fb in feedback_list %}
+      <tr id="fb-row-{{ fb.id }}">
+        <td style="color:var(--muted);font-family:'DM Mono',monospace;font-size:12px;">#{{ fb.id }}</td>
+        <td>
+          {% if fb.original_label == 'Phishing' %}
+            <span class="badge badge-phishing">Phishing</span>
+          {% else %}
+            <span class="badge badge-legit">Legitimate</span>
+          {% endif %}
+        </td>
+        <td>
+          {% if fb.reported_classification == 'False Positive' %}
+            <span class="badge badge-fp">False Positive</span>
+          {% else %}
+            <span class="badge badge-fn">False Negative</span>
+          {% endif %}
+        </td>
+        <td class="email-preview-cell">{{ (fb.email_text or '')[:80] }}</td>
+        <td style="font-size:12px;color:var(--muted);">{{ fb.created_at }}</td>
+        <td id="status-{{ fb.id }}">
+          {% if fb.is_resolved %}
+            <span style="color:var(--success);font-size:13px;">✓ Resolved</span>
+          {% else %}
+            <span style="color:var(--muted);font-size:13px;">○ Pending</span>
+          {% endif %}
+        </td>
+        <td>
+          <button class="view-btn" onclick="openFbModal({{ fb.id }})">View</button>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <div style="padding:40px;text-align:center;color:var(--muted);">
+    <div style="font-size:32px;margin-bottom:10px;">💬</div>
+    <p style="font-weight:500;">No feedback found.</p>
+    <p style="font-size:12px;margin-top:4px;">Feedback submitted by users will appear here.</p>
+  </div>
+  {% endif %}
+</div>
+
+<p style="font-size:12px;color:var(--muted);margin-top:10px;">
+  Showing {{ feedback_list | length }} record(s).
+</p>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="fbModal" onclick="closeOnOverlay(event)">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span class="modal-title" id="modal-title">Feedback Detail</span>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-meta">
+        <div class="meta-item">
+          <div class="meta-label">Original Classification</div>
+          <div class="meta-value" id="modal-original"></div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-label">Reported As</div>
+          <div class="meta-value" id="modal-reported"></div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-label">Date Submitted</div>
+          <div class="meta-value" id="modal-date"></div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-label">Current Status</div>
+          <div class="meta-value" id="modal-status"></div>
+        </div>
+      </div>
+
+      <div class="section-divider">User Comment</div>
+      <div class="comment-box" id="modal-comment"></div>
+
+      <div class="section-divider">Full Email Content</div>
+      <div class="email-content-box" id="modal-email"></div>
+    </div>
+    <div class="modal-footer" id="modal-footer-actions">
+      <!-- populated by JS -->
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const FB_DATA = {
+    {% for fb in feedback_list %}
+    {{ fb.id }}: {
+      original:        {{ fb.original_label | tojson }},
+      reported:        {{ fb.reported_classification | tojson }},
+      comments:        {{ (fb.user_comments or '') | tojson }},
+      date:            {{ fb.created_at | tojson }},
+      isResolved:      {{ 'true' if fb.is_resolved else 'false' }},
+      resolutionLabel: {{ (fb.resolution_label or '') | tojson }},
+      email:           {{ (fb.email_text or '') | tojson }}
+    }{% if not loop.last %},{% endif %}
+    {% endfor %}
+  };
+
+  let currentFbId = null;
+
+  function openFbModal(id) {
+    const d = FB_DATA[id];
+    if (!d) return;
+    currentFbId = id;
+
+    document.getElementById('modal-title').textContent   = 'Feedback #' + id;
+    document.getElementById('modal-date').textContent    = d.date;
+    document.getElementById('modal-comment').textContent = d.comments || '(no comment provided)';
+    document.getElementById('modal-email').textContent   = d.email || '—';
+
+    document.getElementById('modal-original').innerHTML = d.original === 'Phishing'
+      ? '<span class="badge badge-phishing">Phishing</span>'
+      : '<span class="badge badge-legit">Legitimate</span>';
+
+    document.getElementById('modal-reported').innerHTML = d.reported === 'False Positive'
+      ? '<span class="badge badge-fp">False Positive</span>'
+      : '<span class="badge badge-fn">False Negative</span>';
+
+    renderFooter(d);
+    document.getElementById('fbModal').classList.add('open');
+  }
+
+  function renderFooter(d) {
+    const footer = document.getElementById('modal-footer-actions');
+    const statusEl = document.getElementById('modal-status');
+
+    if (d.isResolved) {
+      statusEl.innerHTML =
+        '<span style="color:var(--success)">✓ Resolved as ' +
+        (d.resolutionLabel === 'Phishing'
+          ? '<span class="badge badge-phishing" style="font-size:11px;">Phishing</span>'
+          : '<span class="badge badge-legit" style="font-size:11px;">Legitimate</span>') +
+        '</span>';
+
+      footer.innerHTML =
+        '<span class="resolve-label">Re-evaluate this report?</span>' +
+        '<button class="btn-reopen" onclick="doReopen()">Reopen</button>' +
+        '<button onclick="closeModal()" style="background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:7px 18px;font-size:13px;cursor:pointer;">Close</button>';
+    } else {
+      statusEl.innerHTML = '<span style="color:var(--muted)">○ Pending</span>';
+
+      footer.innerHTML =
+        '<span class="resolve-label">Resolve as:</span>' +
+        '<button class="btn-resolve-phishing" onclick="doResolve(\'Phishing\')">Phishing</button>' +
+        '<button class="btn-resolve-legit" onclick="doResolve(\'Legitimate\')">Legitimate</button>' +
+        '<button onclick="closeModal()" style="background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:7px 18px;font-size:13px;cursor:pointer;">Close</button>';
+    }
+  }
+
+  function closeModal() {
+    document.getElementById('fbModal').classList.remove('open');
+    currentFbId = null;
+  }
+
+  function closeOnOverlay(e) {
+    if (e.target === document.getElementById('fbModal')) closeModal();
+  }
+
+  async function doResolve(label) {
+    if (!currentFbId) return;
+    const res  = await fetch('/admin/feedback/resolve/' + currentFbId, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ label })
+    });
+    const data = await res.json();
+    if (data.success) {
+      FB_DATA[currentFbId].isResolved      = true;
+      FB_DATA[currentFbId].resolutionLabel = label;
+      renderFooter(FB_DATA[currentFbId]);
+      document.getElementById('status-' + currentFbId).innerHTML =
+        '<span style="color:var(--success);font-size:13px;">✓ Resolved</span>';
+    }
+  }
+
+  async function doReopen() {
+    if (!currentFbId) return;
+    const res  = await fetch('/admin/feedback/reopen/' + currentFbId, { method: 'POST' });
+    const data = await res.json();
+    if (data.success) {
+      FB_DATA[currentFbId].isResolved      = false;
+      FB_DATA[currentFbId].resolutionLabel = '';
+      renderFooter(FB_DATA[currentFbId]);
+      document.getElementById('status-' + currentFbId).innerHTML =
+        '<span style="color:var(--muted);font-size:13px;">○ Pending</span>';
+    }
+  }
+</script>
+{% endblock %}

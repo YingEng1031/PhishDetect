@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block title %}PhishDetect — Report Incorrect Classification{% endblock %}
+
+{% block extra_style %}
+.page-wrap { max-width: 540px; margin: 48px auto; padding: 0 16px; }
+.feedback-card { padding: 32px; }
+.feedback-title { font-size: 18px; font-weight: 600; margin-bottom: 6px; }
+.feedback-sub   { font-size: 13px; color: var(--muted); margin-bottom: 28px; }
+
+.form-group { margin-bottom: 20px; }
+.radio-group { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
+.radio-option {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: border-color .15s, background .15s;
+}
+.radio-option:hover          { border-color: var(--brand); background: var(--brand-light); }
+.radio-option.selected       { border-color: var(--brand); background: var(--brand-light); }
+.radio-option input          { margin-top: 2px; accent-color: var(--brand); }
+.radio-option .radio-label   { font-size: 13.5px; font-weight: 500; color: var(--text); }
+.radio-option .radio-sub     { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+.form-textarea {
+  width: 100%; min-height: 110px; resize: vertical;
+  padding: 10px 12px;
+  border: 1px solid var(--border); border-radius: var(--radius);
+  font-family: 'DM Sans', sans-serif; font-size: 13.5px;
+  color: var(--text); background: #fafafa; outline: none;
+  transition: border-color .15s, box-shadow .15s;
+}
+.form-textarea:focus {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px rgba(26,86,219,.08);
+  background: var(--white);
+}
+
+.success-msg {
+  display: none;
+  background: var(--success-bg);
+  border: 1px solid #bcf0da;
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  font-size: 13.5px; color: var(--success);
+  margin-bottom: 16px;
+  align-items: center; gap: 8px;
+}
+.success-msg.visible { display: flex; }
+{% endblock %}
+
+{% block content %}
+<div class="page-wrap">
+  <div class="card feedback-card">
+    <h2 class="feedback-title">Report Incorrect Classification</h2>
+    <p class="feedback-sub">Your feedback helps us improve PhishDetect's detection accuracy.</p>
+
+    <div class="success-msg" id="successMsg">
+      ✓ Thank you! Your feedback has been submitted successfully.
+    </div>
+
+    <form id="feedbackForm">
+      <input type="hidden" id="logId" value="{{ log_id or '' }}"/>
+      <input type="hidden" id="originalLabel" value="{{ original_label }}"/>
+
+      <div class="form-group">
+        <label class="form-label">Classification Type</label>
+        <div class="radio-group">
+          <label class="radio-option" id="opt-fp" onclick="selectOption('False Positive')">
+            <input type="radio" name="classification" value="False Positive"/>
+            <div>
+              <p class="radio-label">False Positive (Marked phishing, but was safe)</p>
+              <p class="radio-sub">The system flagged a legitimate email as phishing.</p>
+            </div>
+          </label>
+          <label class="radio-option" id="opt-fn" onclick="selectOption('False Negative')">
+            <input type="radio" name="classification" value="False Negative"/>
+            <div>
+              <p class="radio-label">False Negative (Marked safe, but was phishing)</p>
+              <p class="radio-sub">The system missed a phishing email and classified it as legitimate.</p>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="comments">Optional Comments</label>
+        <textarea
+          id="comments"
+          class="form-textarea"
+          placeholder="Share details about why this classification was incorrect (e.g., sender details, context of the email, specific links or attachments)."
+        ></textarea>
+      </div>
+
+      <button type="button" class="btn btn-primary btn-full" onclick="submitFeedback()">
+        Submit Feedback
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  let selectedClassification = null;
+
+  function selectOption(val) {
+    selectedClassification = val;
+    document.getElementById('opt-fp').classList.toggle('selected', val === 'False Positive');
+    document.getElementById('opt-fn').classList.toggle('selected', val === 'False Negative');
+  }
+
+  async function submitFeedback() {
+    if (!selectedClassification) {
+      alert('Please select a classification type.');
+      return;
+    }
+    const payload = {
+      log_id:                  parseInt(document.getElementById('logId').value) || null,
+      original_label:          document.getElementById('originalLabel').value,
+      reported_classification: selectedClassification,
+      user_comments:           document.getElementById('comments').value.trim()
+    };
+    const res  = await fetch('/feedback', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (data.success) {
+      document.getElementById('successMsg').classList.add('visible');
+      document.getElementById('feedbackForm').style.opacity = '.5';
+      document.getElementById('feedbackForm').style.pointerEvents = 'none';
+      setTimeout(() => window.location.href = '/', 2500);
+    } else {
+      alert(data.error || 'Submission failed.');
+    }
+  }
+</script>
+{% endblock %}

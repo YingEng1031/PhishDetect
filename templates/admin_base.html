@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>{% block title %}PhishDetect Admin{% endblock %}</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --brand: #1a56db; --brand-dark: #1140a6; --brand-light: #ebf0ff;
+      --danger: #e02424; --danger-bg: #fdf2f2;
+      --success: #057a55; --success-bg: #f3faf7;
+      --text: #111928; --muted: #6b7280;
+      --border: #e5e7eb; --bg: #f9fafb; --white: #ffffff;
+      --nav-h: 52px; --radius: 7px;
+      --shadow: 0 1px 3px rgba(0,0,0,.08);
+    }
+    html, body { height: 100%; }
+    body { font-family: 'DM Sans', sans-serif; font-size: 14px; color: var(--text); background: var(--bg); }
+
+    /* TOP NAV */
+    .top-nav {
+      height: var(--nav-h);
+      background: var(--white); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; padding: 0 20px; gap: 12px;
+      position: sticky; top: 0; z-index: 100;
+    }
+    .nav-brand { font-weight: 700; font-size: 15px; color: var(--text); display: flex; align-items: center; gap: 8px; }
+    .brand-dot  { width: 8px; height: 8px; background: var(--brand); border-radius: 50%; }
+    .nav-spacer { flex: 1; }
+    .admin-pill {
+      display: flex; align-items: center; gap: 8px; position: relative;
+      cursor: pointer;
+    }
+    .admin-avatar {
+      width: 30px; height: 30px; border-radius: 50%;
+      background: var(--brand); color: white;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 600;
+    }
+    .admin-name  { font-size: 13px; font-weight: 500; }
+    .admin-email { font-size: 11px; color: var(--muted); }
+    .admin-dropdown {
+      display: none;
+      position: absolute; top: 100%; right: 0;
+      padding-top: 6px;
+      background: transparent;
+      z-index: 200;
+      min-width: 180px;
+    }
+    .admin-dropdown.open { display: block; }
+    .admin-dropdown-inner {
+      background: var(--white); border: 1px solid var(--border);
+      border-radius: var(--radius); box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      overflow: hidden;
+    }
+    .admin-dropdown a {
+      display: block; padding: 9px 14px;
+      font-size: 13px; color: var(--text); text-decoration: none;
+    }
+    .admin-dropdown a:hover { background: var(--bg); }
+    .admin-dropdown a.logout { color: var(--danger); }
+
+    /* LAYOUT */
+    .admin-layout { display: flex; min-height: calc(100vh - var(--nav-h)); }
+    .sidebar {
+      width: 210px; min-width: 210px;
+      background: var(--white); border-right: 1px solid var(--border);
+      padding: 14px 10px;
+    }
+    .sidebar-section { margin-bottom: 20px; }
+    .sidebar-label {
+      font-size: 10.5px; font-weight: 700; color: var(--muted);
+      text-transform: uppercase; letter-spacing: .07em;
+      padding: 4px 10px 6px;
+    }
+    .sidebar-link {
+      display: flex; align-items: center; gap: 9px;
+      padding: 8px 10px; border-radius: 6px;
+      font-size: 13px; font-weight: 500; color: var(--muted);
+      text-decoration: none; transition: all .15s; margin-bottom: 2px;
+    }
+    .sidebar-link svg { width: 15px; height: 15px; flex-shrink: 0; stroke: currentColor; fill: none; stroke-width: 2; }
+    .sidebar-link:hover  { background: var(--bg); color: var(--text); }
+    .sidebar-link.active { background: var(--brand-light); color: var(--brand); }
+    .content { flex: 1; padding: 28px 30px; overflow-x: auto; }
+
+    /* CARDS */
+    .card { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
+    .card-header { padding: 16px 20px; border-bottom: 1px solid var(--border); }
+    .card-title  { font-size: 15px; font-weight: 600; }
+
+    /* STAT GRID */
+    .stat-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 14px; margin-bottom: 24px; }
+    .stat-card { padding: 18px 20px; background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); }
+    .stat-row  { display: flex; align-items: flex-start; justify-content: space-between; }
+    .stat-label{ font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 8px; }
+    .stat-value{ font-size: 26px; font-weight: 700; color: var(--text); }
+    .stat-icon { font-size: 20px; opacity: .5; }
+
+    /* TABLE */
+    .data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .data-table th {
+      text-align: left; font-size: 11.5px; font-weight: 700;
+      color: var(--muted); text-transform: uppercase; letter-spacing: .04em;
+      padding: 10px 14px; border-bottom: 1px solid var(--border); background: var(--bg);
+    }
+    .data-table td { padding: 11px 14px; border-bottom: 1px solid #f3f4f6; vertical-align: middle; }
+    .data-table tr:last-child td { border-bottom: none; }
+    .data-table tr:hover td { background: #fafafa; }
+
+    /* BADGE */
+    .badge { display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px; border-radius: 20px; font-size: 11.5px; font-weight: 600; }
+    .badge-phishing { background: #fde8e8; color: var(--danger); }
+    .badge-legit    { background: #def7ec; color: var(--success); }
+    .badge-pending  { background: #fef3c7; color: #92400e; }
+    .badge-resolved { background: #def7ec; color: var(--success); }
+    .badge-fp       { background: #fde8e8; color: var(--danger); }
+    .badge-fn       { background: #fff3cd; color: #856404; }
+
+    /* FILTER BAR */
+    .filter-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+    .filter-bar select, .filter-bar input {
+      padding: 7px 10px; border: 1px solid var(--border); border-radius: 6px;
+      font-family: 'DM Sans',sans-serif; font-size: 13px; background: var(--white); outline: none;
+    }
+    .filter-bar select:focus { border-color: var(--brand); }
+    .btn { display: inline-flex; align-items: center; gap: 5px; padding: 7px 14px; border-radius: var(--radius); font-family: 'DM Sans',sans-serif; font-size: 13px; font-weight: 500; cursor: pointer; transition: all .15s; border: none; text-decoration: none; }
+    .btn-primary { background: var(--brand); color: white; }
+    .btn-primary:hover { background: var(--brand-dark); }
+    .btn-sm { padding: 4px 10px; font-size: 12px; }
+    .toggle-resolved { background: none; border: 1px solid var(--border); border-radius: 4px; padding: 3px 8px; font-size: 11.5px; font-weight: 500; cursor: pointer; color: var(--muted); }
+    .toggle-resolved:hover { border-color: var(--brand); color: var(--brand); }
+
+    /* CHART */
+    canvas { max-width: 100%; }
+
+    /* TABLE overflow on small screens */
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+    /* RESPONSIVE */
+    @media (max-width: 768px) {
+      .admin-layout { flex-direction: column; }
+      .sidebar {
+        width: 100%; min-width: unset;
+        border-right: none; border-bottom: 1px solid var(--border);
+        display: flex; flex-direction: row; flex-wrap: wrap;
+        padding: 8px 12px; gap: 4px;
+      }
+      .sidebar-section { display: flex; flex-direction: row; flex-wrap: wrap; gap: 4px; margin-bottom: 0; }
+      .sidebar-label { display: none; }
+      .sidebar-link { padding: 6px 10px; font-size: 12.5px; }
+      .sidebar-link svg { display: none; }
+      .content { padding: 16px 14px; }
+      .stat-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 480px) {
+      .stat-grid { grid-template-columns: 1fr; }
+      .top-nav { padding: 0 12px; }
+      .admin-name, .admin-email { display: none; }
+    }
+
+    {% block extra_style %}{% endblock %}
+  </style>
+</head>
+<body>
+
+<!-- TOP NAV -->
+<div class="top-nav">
+  <div class="nav-brand">
+    <div class="brand-dot"></div>
+    PhishDetect
+  </div>
+  <div class="nav-spacer"></div>
+  <div class="admin-pill" id="adminPill">
+    <div class="admin-avatar">A</div>
+    <div>
+      <div class="admin-name">{{ admin_id | capitalize }}</div>
+      <div class="admin-email">{{ admin_id }}@phishdetect.com</div>
+    </div>
+    <div class="admin-dropdown" id="adminDropdown">
+      <div class="admin-dropdown-inner">
+        <a href="/admin/logout" class="logout">Log out</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- LAYOUT -->
+<div class="admin-layout">
+  <div class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">Main</div>
+      <a href="/admin/dashboard" class="sidebar-link {% if active_page=='dashboard' %}active{% endif %}">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+        Dashboard
+      </a>
+      <a href="/admin/logs" class="sidebar-link {% if active_page=='logs' %}active{% endif %}">
+        <svg viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        Detection Logs
+      </a>
+      <a href="/admin/feedback-management" class="sidebar-link {% if active_page=='feedback' %}active{% endif %}">
+        <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+        Feedback Management
+      </a>
+    </div>
+    <div class="sidebar-section" style="margin-top:auto;">
+      <a href="/admin/logout" class="sidebar-link" style="color:#e02424">
+        <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        Log Out
+      </a>
+    </div>
+  </div>
+
+  <div class="content">
+    {% block content %}{% endblock %}
+  </div>
+</div>
+
+{% block scripts %}{% endblock %}
+<script>
+  (function () {
+    const pill = document.getElementById('adminPill');
+    const drop = document.getElementById('adminDropdown');
+    if (!pill || !drop) return;
+    pill.addEventListener('click', function (e) {
+      e.stopPropagation();
+      drop.classList.toggle('open');
+    });
+    document.addEventListener('click', function () {
+      drop.classList.remove('open');
+    });
+  })();
+</script>
+</body>
+</html>

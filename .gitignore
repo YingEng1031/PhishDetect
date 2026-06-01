@@ -1,0 +1,22 @@
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Database (contains real user data — do not commit)
+database/phishdetect.db
+
+# BERT model weights (large binary files — store separately)
+model/bert_phishing_model/model.safetensors
+
+# Virtual environment
+venv/
+.venv/
+env/
+
+# Environment variables
+.env
+
+# IDE
+.vscode/
+.idea/

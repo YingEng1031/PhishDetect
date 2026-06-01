@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}PhishDetect — Classification Results{% endblock %}
+
+{% block extra_style %}
+.page-wrap { max-width: 560px; margin: 48px auto; padding: 0 16px; }
+
+.result-card { padding: 40px 36px; text-align: center; }
+
+.result-icon {
+  width: 64px; height: 64px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto 16px;
+  font-size: 28px;
+}
+.result-icon.phishing  { background: var(--danger-bg);  color: var(--danger); }
+.result-icon.legitimate{ background: var(--success-bg); color: var(--success); }
+
+.result-label-pre { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+
+.result-label {
+  font-size: 32px; font-weight: 700; margin-bottom: 4px;
+}
+.result-label.phishing  { color: var(--danger); }
+.result-label.legitimate{ color: var(--success); }
+
+.confidence {
+  font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 16px;
+}
+
+.result-msg {
+  font-size: 13px; color: var(--muted);
+  line-height: 1.6; margin-bottom: 28px;
+  padding: 0 8px;
+}
+
+.result-actions { display: flex; flex-direction: column; gap: 10px; }
+.result-actions .btn { font-size: 13.5px; }
+
+.divider {
+  border: none; border-top: 1px solid var(--border);
+  margin: 28px 0;
+}
+{% endblock %}
+
+{% block content %}
+<div class="page-wrap">
+  <div class="card result-card" id="resultCard">
+    <p style="color:var(--muted);font-size:13px;">Loading result…</p>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const raw = sessionStorage.getItem('phishResult');
+  if (!raw) { window.location.href = '/'; }
+  else {
+    const data    = JSON.parse(raw);
+    const isPhish = data.label_id === 1;
+    const card    = document.getElementById('resultCard');
+
+    const msg = isPhish
+      ? 'This email is highly suspicious. Do not open any links or attachments, and delete it immediately.'
+      : 'This email appears safe to open. Always exercise caution and verify sender identity for suspicious content.';
+
+    const iconChar = isPhish ? '⚠' : '✓';
+    const cls      = isPhish ? 'phishing' : 'legitimate';
+    const logId    = data.log_id || '';
+
+    card.innerHTML = `
+      <h2 style="font-size:18px;font-weight:600;margin-bottom:24px;">Classification Results</h2>
+
+      <div class="result-icon ${cls}">${iconChar}</div>
+      <p class="result-label-pre">This email has been classified as:</p>
+      <p class="result-label ${cls}">${data.label}</p>
+      <p class="confidence">Confidence: ${data.confidence}%</p>
+      <p class="result-msg">${msg}</p>
+
+      <div class="result-actions">
+        <a href="/feedback?log_id=${logId}&label=${encodeURIComponent(data.label)}"
+           class="btn btn-outline">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>
+          </svg>
+          Report False Positive / Negative
+        </a>
+        <button class="btn btn-primary" onclick="sessionStorage.removeItem('phishResult'); window.location.href='/'">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 102.13-9.36L1 10"/>
+          </svg>
+          Start New Analysis
+        </button>
+      </div>
+    `;
+  }
+</script>
+{% endblock %}

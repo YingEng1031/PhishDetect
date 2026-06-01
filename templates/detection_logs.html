@@ -1,0 +1,276 @@
+{% extends "admin_base.html" %}
+{% block title %}PhishDetect — Detection Logs{% endblock %}
+{% set active_page = "logs" %}
+
+{% block extra_style %}
+.view-btn {
+  background: none;
+  border: 1px solid var(--brand);
+  color: var(--brand);
+  border-radius: 4px;
+  padding: 3px 10px;
+  font-size: 12px;
+  cursor: pointer;
+  margin-right: 4px;
+}
+.delete-btn {
+  background: none;
+  border: 1px solid #e53e3e;
+  color: #e53e3e;
+  border-radius: 4px;
+  padding: 3px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.email-preview-cell {
+  max-width: 260px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--muted);
+  font-size: 12px;
+}
+/* Modal */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.45);
+  z-index: 1000;
+  align-items: center;
+  justify-content: center;
+}
+.modal-overlay.open { display: flex; }
+.modal-box {
+  background: #fff;
+  border-radius: 10px;
+  width: 640px;
+  max-width: 95vw;
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.18);
+}
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+}
+.modal-title { font-size: 15px; font-weight: 700; }
+.modal-close {
+  background: none; border: none; font-size: 20px;
+  cursor: pointer; color: var(--muted); line-height: 1;
+}
+.modal-body {
+  padding: 20px;
+  overflow-y: auto;
+  flex: 1;
+}
+.modal-meta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.meta-item { font-size: 12.5px; }
+.meta-label { color: var(--muted); margin-bottom: 2px; }
+.meta-value { font-weight: 600; }
+.email-content-box {
+  background: #f8f9fb;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 14px;
+  font-size: 13px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--text);
+  max-height: 340px;
+  overflow-y: auto;
+}
+.modal-footer {
+  padding: 14px 20px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+{% endblock %}
+
+{% block content %}
+<h1 style="font-size:20px;font-weight:700;margin-bottom:6px;">Detection Logs</h1>
+<p style="font-size:13px;color:var(--muted);margin-bottom:20px;">
+  Review a comprehensive record of all email analyses. Click <strong>View</strong> to inspect the full email and take action.
+</p>
+
+<!-- FILTER BAR -->
+<div class="card" style="padding:14px 16px;margin-bottom:16px;">
+  <form method="GET" action="/admin/logs" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+    <span style="font-size:12.5px;font-weight:600;color:var(--muted);">Filter Logs</span>
+    <select name="label" onchange="this.form.submit()">
+      <option value="All"        {% if label_filter=='All'        %}selected{% endif %}>All Labels</option>
+      <option value="Phishing"   {% if label_filter=='Phishing'   %}selected{% endif %}>Phishing</option>
+      <option value="Legitimate" {% if label_filter=='Legitimate' %}selected{% endif %}>Legitimate</option>
+    </select>
+    <a href="/admin/logs" style="font-size:12.5px;color:var(--muted);text-decoration:none;">Reset</a>
+  </form>
+</div>
+
+<!-- TABLE -->
+<div class="card" style="overflow:hidden;">
+  {% if logs %}
+  <div class="table-wrap">
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Detection Label</th>
+        <th>Confidence</th>
+        <th>Latency (ms)</th>
+        <th>Email Preview</th>
+        <th>Timestamp</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for log in logs %}
+      <tr id="log-row-{{ log.id }}">
+        <td style="color:var(--muted);font-family:'DM Mono',monospace;font-size:12px;">#{{ log.id }}</td>
+        <td>
+          {% if log.label == 'Phishing' %}
+            <span class="badge badge-phishing">⚠ Phishing</span>
+          {% else %}
+            <span class="badge badge-legit">✓ Legitimate</span>
+          {% endif %}
+        </td>
+        <td>{{ log.confidence }}%</td>
+        <td style="font-family:'DM Mono',monospace;">{{ log.latency_ms }}</td>
+        <td class="email-preview-cell">{{ (log.email_text or '')[:90] }}</td>
+        <td style="color:var(--muted);font-size:12.5px;">{{ log.created_at }}</td>
+        <td>
+          <button class="view-btn" onclick="openLogModal({{ log.id }})">View</button>
+          <button class="delete-btn" onclick="deleteLog({{ log.id }})">Delete</button>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <div style="padding:40px;text-align:center;color:var(--muted);">
+    <div style="font-size:32px;margin-bottom:10px;">📋</div>
+    <p style="font-weight:500;">No logs found matching your criteria.</p>
+    <p style="font-size:12px;margin-top:4px;">Try changing the filter or analyzing some emails first.</p>
+  </div>
+  {% endif %}
+</div>
+
+<p style="font-size:12px;color:var(--muted);margin-top:10px;">
+  Showing {{ logs | length }} record(s).
+</p>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="logModal" onclick="closeOnOverlay(event)">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span class="modal-title" id="modal-title">Log Detail</span>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-meta">
+        <div class="meta-item">
+          <div class="meta-label">Detection Label</div>
+          <div class="meta-value" id="modal-label"></div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-label">Confidence Score</div>
+          <div class="meta-value" id="modal-confidence"></div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-label">Latency</div>
+          <div class="meta-value" id="modal-latency"></div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-label">Timestamp</div>
+          <div class="meta-value" id="modal-timestamp"></div>
+        </div>
+      </div>
+      <div style="font-size:12.5px;font-weight:600;margin-bottom:8px;color:var(--muted);">Full Email Content</div>
+      <div class="email-content-box" id="modal-email"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="delete-btn" id="modal-delete-btn" onclick="deleteFromModal()">Delete Log</button>
+      <button onclick="closeModal()"
+              style="background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:7px 18px;font-size:13px;cursor:pointer;">
+        Close
+      </button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Build a data map from server — avoids tojson inside HTML attributes
+  const LOG_DATA = {
+    {% for log in logs %}
+    {{ log.id }}: {
+      label:     {{ log.label | tojson }},
+      confidence: {{ log.confidence }},
+      latency:   {{ log.latency_ms }},
+      timestamp: {{ log.created_at | tojson }},
+      email:     {{ (log.email_text or '') | tojson }}
+    }{% if not loop.last %},{% endif %}
+    {% endfor %}
+  };
+
+  let currentLogId = null;
+
+  function openLogModal(id) {
+    const d = LOG_DATA[id];
+    if (!d) return;
+    currentLogId = id;
+
+    document.getElementById('modal-title').textContent      = 'Log #' + id;
+    document.getElementById('modal-confidence').textContent = d.confidence + '%';
+    document.getElementById('modal-latency').textContent    = d.latency + ' ms';
+    document.getElementById('modal-timestamp').textContent  = d.timestamp;
+    document.getElementById('modal-email').textContent      = d.email || '—';
+
+    const labelEl = document.getElementById('modal-label');
+    labelEl.innerHTML = d.label === 'Phishing'
+      ? '<span class="badge badge-phishing">⚠ Phishing</span>'
+      : '<span class="badge badge-legit">✓ Legitimate</span>';
+
+    document.getElementById('logModal').classList.add('open');
+  }
+
+  function closeModal() {
+    document.getElementById('logModal').classList.remove('open');
+    currentLogId = null;
+  }
+
+  function closeOnOverlay(e) {
+    if (e.target === document.getElementById('logModal')) closeModal();
+  }
+
+  async function deleteLog(id) {
+    if (!confirm('Delete log #' + id + '? This cannot be undone.')) return;
+    const res  = await fetch('/admin/logs/delete/' + id, { method: 'POST' });
+    const data = await res.json();
+    if (data.success) {
+      const row = document.getElementById('log-row-' + id);
+      if (row) row.remove();
+      delete LOG_DATA[id];
+    }
+  }
+
+  async function deleteFromModal() {
+    if (!currentLogId) return;
+    await deleteLog(currentLogId);
+    closeModal();
+  }
+</script>
+{% endblock %}
