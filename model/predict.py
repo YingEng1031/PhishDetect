@@ -41,6 +41,7 @@ class DetectionModel:
 
     def _load(self):
         if self._model is None:
+            # model_path can be a local directory or a HuggingFace Hub model ID (e.g. "YingEng1031/phishdetect-bert")
             self._tokenizer = BertTokenizer.from_pretrained(self.model_path)
             self._model     = BertForSequenceClassification.from_pretrained(self.model_path)
             self._model.to(DEVICE)

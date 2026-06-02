@@ -6,9 +6,10 @@ from database.db import DetectionLog, Feedback
 
 user_bp = Blueprint("user", __name__)
 
+_local_model = os.path.join(os.path.dirname(__file__), "..", "model", "bert_phishing_model")
 MODEL_PATH = os.environ.get(
     "BERT_MODEL_PATH",
-    os.path.join(os.path.dirname(__file__), "..", "model", "bert_phishing_model")
+    _local_model if os.path.isfile(os.path.join(_local_model, "model.safetensors")) else "YingEng1031/phishdetect-bert"
 )
 
 detection_model = DetectionModel(model_path=MODEL_PATH)
