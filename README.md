@@ -1,3 +1,12 @@
+---
+title: PhishDetect
+emoji: 🛡️
+colorFrom: blue
+colorTo: red
+sdk: docker
+pinned: false
+---
+
 # PhishDetect — Phishing Email Detection Web Application
 
 A Flask web application that uses a fine-tuned BERT model to classify email content as Phishing or Legitimate. Built as part of TMF4935 Final Year Project II at UNIMAS.
